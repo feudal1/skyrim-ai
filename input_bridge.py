@@ -64,21 +64,38 @@ def tap(scan: int, delay: float = 0.03) -> None:
 
 def set_clipboard(text: str) -> None:
     CF_UNICODETEXT, GMEM_MOVEABLE = 13, 0x0002
+    # 64 位下必须声明真实返回类型，否则 HGLOBAL/HWND 被截断成 32 位 → 空指针崩溃
+    kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+    kernel32.GlobalAlloc.argtypes = (wintypes.UINT, ctypes.c_size_t)
+    kernel32.GlobalLock.restype = wintypes.LPVOID
+    kernel32.GlobalLock.argtypes = (wintypes.HGLOBAL,)
+    kernel32.GlobalUnlock.argtypes = (wintypes.HGLOBAL,)
+    user32.SetClipboardData.restype = wintypes.HANDLE
+    user32.SetClipboardData.argtypes = (wintypes.UINT, wintypes.HGLOBAL)
     buf = ctypes.create_unicode_buffer(text)
     if not user32.OpenClipboard(None):
-        raise OSError("OpenClipboard 失败")
+        raise OSError("OpenClipboard 失败（剪贴板被占用）")
     try:
         user32.EmptyClipboard()
         h = kernel32.GlobalAlloc(GMEM_MOVEABLE, ctypes.sizeof(buf))
+        if not h:
+            raise OSError("GlobalAlloc 失败")
         p = kernel32.GlobalLock(h)
+        if not p:
+            raise OSError("GlobalLock 失败")
         ctypes.memmove(p, buf, ctypes.sizeof(buf))
         kernel32.GlobalUnlock(h)
-        user32.SetClipboardData(CF_UNICODETEXT, h)
+        if not user32.SetClipboardData(CF_UNICODETEXT, h):
+            kernel32.GlobalFree.argtypes = (wintypes.HGLOBAL,)
+            kernel32.GlobalFree(h)
+            raise OSError("SetClipboardData 失败")
     finally:
         user32.CloseClipboard()
 
 
 def find_skyrim() -> int:
+    user32.FindWindowW.restype = wintypes.HWND
+    user32.FindWindowW.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
     for title in SKYRIM_TITLES:
         hwnd = user32.FindWindowW(None, title)
         if hwnd:
@@ -87,12 +104,13 @@ def find_skyrim() -> int:
 
 
 def focus_skyrim() -> bool:
+    user32.SetForegroundWindow.argtypes = (wintypes.HWND,)
     hwnd = find_skyrim()
     if not hwnd:
         return False
     user32.SetForegroundWindow(hwnd)
     time.sleep(0.2)
-    return find_skyrim() == hwnd or bool(hwnd)
+    return bool(find_skyrim())
 
 
 def deliver(text: str) -> str:
