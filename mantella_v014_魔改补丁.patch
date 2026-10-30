@@ -1,0 +1,236 @@
+diff --git a/src/conversation/conversation.py b/src/conversation/conversation.py
+index 7316871..3890389 100644
+--- a/src/conversation/conversation.py
++++ b/src/conversation/conversation.py
+@@ -22,6 +22,7 @@ from src.http.communication_constants import communication_constants as comm_con
+ from src.stt.stt import Transcriber
+ import src.utils as utils
+ from src.actions.function_manager import FunctionManager
++from src import inject_feed  # 魔改：ts-assistant 文字注入通道
+ 
+ logger = utils.get_logger()
+ 
+@@ -218,52 +219,30 @@ class Conversation:
+             self.__stop_generation() # Stop generation of additional sentences right now
+             self.__sentences.clear() # Clear any remaining sentences from the list
+ 
+-            # If the player's input does not already exist, parse mic input if mic is enabled
++            # 魔改补丁：本机无麦克风，把"等语音转写"换成"等 ts-assistant 注入的文字"。
++            # 游戏在麦克风模式下会带着空文本轮询这里，注入文字一到就走原生流程交给 LLM。
+             if self.__mic_input and len(player_text) == 0:
+-                player_text = None
+-                
+                 listen_mode_active = self.__output_manager.listen_requested
+                 if listen_mode_active:
+                     self.__output_manager.clear_listen_requested()
+-                
+-                if not self.__stt.is_listening and self.__allow_mic_input:
+-                    self.__stt.start_listening(self.__get_mic_prompt())
+-                
+-                # Use timeout if timeout is enabled, max count is not reached, and Listen mode is not active
+-                use_silence_timeout = (self.__silence_auto_response_enabled and 
+-                                       self.__silence_auto_response_count < self.__silence_auto_response_max_count and
+-                                       not listen_mode_active)
+-                silence_timeout = self.__silence_auto_response_timeout if use_silence_timeout else 0
+-                
+-                # Start tracking how long it has taken to receive a player response
++
+                 input_wait_start_time = time.time()
+                 while not player_text:
+-                    player_text = self.__stt.get_latest_transcription(silence_timeout=silence_timeout)
+-                    
+-                    # Handle silence timeout (None returned)
+-                    if player_text is None:
+-                        self.__silence_auto_response_count += 1
+-                        logger.log(23, f"Player silent for {self.__silence_auto_response_timeout} seconds. Auto-response count: {self.__silence_auto_response_count}/{self.__silence_auto_response_max_count}")
+-                        player_text = self.__silence_auto_response_message
+-                        
+-                        # If max count reached, log that auto-response is now disabled
+-                        if self.__silence_auto_response_count >= self.__silence_auto_response_max_count:
+-                            logger.log(23, f"Max consecutive silence count ({self.__silence_auto_response_max_count}) reached. Auto-response disabled until player speaks")
++                    injected_text = inject_feed.pop()
++                    if injected_text:
++                        player_text = injected_text
+                         break
+-                    elif player_text:
+-                        # Player spoke -> reset the silence counter
+-                        self.__silence_auto_response_count = 0
+-                    
++
++                    # 对话已结束（玩家走远/游戏侧超时）就不再等待
++                    if self.has_already_ended:
++                        return '', False, None
++
++                    time.sleep(0.25)
++
+                 if time.time() - input_wait_start_time >= self.__events_refresh_time:
+                     # If too much time has passed, in-game events need to be updated
+                     events_need_updating = True
+                     logger.debug('Updating game events...')
+-                    return player_text, events_need_updating, None
+-                
+-                # Stop listening once input has been detected to give the NPC a chance to speak
+-                # This also needs to apply when interruptions are allowed, 
+-                # otherwise the player could constantly speak over the NPC and never hear a response
+-                self.__stt.stop_listening()
+             
+             new_message: UserMessage = UserMessage(self.__context.config, player_text, player_character.name, False)
+             new_message.is_multi_npc_message = self.__context.npcs_in_conversation.contains_multiple_npcs()
+diff --git a/src/http/routes/mantella_route.py b/src/http/routes/mantella_route.py
+index 2334279..7a529a5 100644
+--- a/src/http/routes/mantella_route.py
++++ b/src/http/routes/mantella_route.py
+@@ -62,6 +62,9 @@ class mantella_route(routeable):
+ 
+     @utils.time_it
+     def add_route_to_server(self, app: FastAPI):
++        from starlette.concurrency import run_in_threadpool
++        from src import inject_feed  # 魔改：ts-assistant 文字注入通道
++
+         @app.post("/mantella")
+         async def mantella(request: Request):
+             if not self._can_route_be_used():
+@@ -78,25 +81,50 @@ class mantella_route(routeable):
+                 logger.debug('Processing request...')
+                 if self._config.show_http_debug_messages:
+                     logger.log(self._log_level_http_in, json.dumps(received_json, indent=4))
+-                request_type: str = received_json[comm_consts.KEY_REQUESTTYPE]
+-                match request_type:
+-                    case comm_consts.KEY_REQUESTTYPE_INIT:
+-                        # nothing needs to be done for this request aside from self._can_route_be_used() being triggered
+-                        logger.debug('Mantella settings initialized')
+-                        reply = {comm_consts.KEY_REPLYTYPE: comm_consts.KEY_REPLYTTYPE_INITCOMPLETED}
+-                    case comm_consts.KEY_REQUESTTYPE_STARTCONVERSATION:
+-                        reply = self.__game.start_conversation(received_json)
+-                    case comm_consts.KEY_REQUESTTYPE_CONTINUECONVERSATION:
+-                        reply = self.__game.continue_conversation(received_json)
+-                    case comm_consts.KEY_REQUESTTYPE_PLAYERINPUT:
+-                        reply = self.__game.player_input(received_json)
+-                    case comm_consts.KEY_REQUESTTYPE_ENDCONVERSATION:
+-                        reply = self.__game.end_conversation(received_json)
+-                    case _:
+-                        reply = self.error_message(f"Request type '{request_type}' was not recognized")
++
++                # 魔改补丁：对话处理是长阻塞调用（等注入文字/生成语音），原样跑在事件循环上
++                # 会把整个 HTTP 服务堵死（网页/新连接全部超时）。丢进线程池，事件循环保持存活。
++                def _dispatch() -> dict[str, Any]:
++                    reply: dict[str, Any] = {}
++                    request_type: str = received_json[comm_consts.KEY_REQUESTTYPE]
++                    match request_type:
++                        case comm_consts.KEY_REQUESTTYPE_INIT:
++                            # nothing needs to be done for this request aside from self._can_route_be_used() being triggered
++                            logger.debug('Mantella settings initialized')
++                            reply = {comm_consts.KEY_REPLYTYPE: comm_consts.KEY_REPLYTTYPE_INITCOMPLETED}
++                        case comm_consts.KEY_REQUESTTYPE_STARTCONVERSATION:
++                            reply = self.__game.start_conversation(received_json)
++                        case comm_consts.KEY_REQUESTTYPE_CONTINUECONVERSATION:
++                            reply = self.__game.continue_conversation(received_json)
++                        case comm_consts.KEY_REQUESTTYPE_PLAYERINPUT:
++                            reply = self.__game.player_input(received_json)
++                        case comm_consts.KEY_REQUESTTYPE_ENDCONVERSATION:
++                            reply = self.__game.end_conversation(received_json)
++                        case _:
++                            reply = self.error_message(f"Request type '{request_type}' was not recognized")
++                    return reply
++
++                reply = await run_in_threadpool(_dispatch)
+             else:
+                 reply = self.error_message(f"Request did not contain properly formatted json!")
+ 
+             if self._config.show_http_debug_messages:
+                 logger.log(self._log_level_http_out, json.dumps(reply, indent=4))
+             return reply
++
++        @app.post("/mantella_inject")
++        async def mantella_inject(request: Request):
++            """魔改补丁：ts-assistant「发送到游戏」的文字注入口（对话进行中随时可发）"""
++            try:
++                body = await request.json()
++                text = str((body or {}).get("text") or "").strip()
++                if not text:
++                    return {"mantella_reply_type": "mantella_error", "mantella_error": "text 为空"}
++                if len(text) > 300:
++                    text = text[:300]
++                inject_feed.push(text)
++                logger.log(23, f'Injected player text: {text}')
++                return {"mantella_reply_type": "mantella_inject_completed"}
++            except Exception as e:
++                return self.error_message(f"inject failed: {e}")
++
+diff --git a/src/inject_feed.py b/src/inject_feed.py
+new file mode 100644
+index 0000000..005b42b
+--- /dev/null
++++ b/src/inject_feed.py
+@@ -0,0 +1,19 @@
++# 魔改补丁：ts-assistant「发送到游戏」的文字注入队列。
++# ts-assistant 页面 POST /mantella_inject {"text": "..."} → push 到这里；
++# conversation.process_player_input 的麦克风等待分支 pop 到文字后，
++# 按原生流程把文字当作玩家发言交给 LLM——游戏内 NPC 直接回应，无需 H 键/粘贴。
++import queue
++
++_q: "queue.Queue[str]" = queue.Queue()
++
++
++def push(text: str) -> None:
++    _q.put(text.strip())
++
++
++def pop() -> str:
++    """非阻塞取一条注入文字，没有则返回空串"""
++    try:
++        return _q.get_nowait()
++    except queue.Empty:
++        return ""
+diff --git a/src/stt/stt.py b/src/stt/stt.py
+index a472d5c..e20056b 100644
+--- a/src/stt/stt.py
++++ b/src/stt/stt.py
+@@ -325,23 +325,30 @@ If you would prefer to run speech-to-text locally, please ensure the `Speech-to-
+         '''Start background listening thread'''
+         if self._running:
+             return
+-            
+-        self._running = True
+-        self._reset_state()
+-        self.prompt = prompt
+-        
+-        # Start audio stream
+-        from sounddevice import InputStream
+-        self._stream = InputStream(
+-            samplerate=self.SAMPLING_RATE,
+-            channels=1,
+-            blocksize=self.CHUNK_SIZE,
+-            dtype=np.float32,
+-            callback=self._create_input_callback(self._audio_queue),
+-            latency = 'low'
+-        )
+-        self._stream.start()
+-        
++
++        # 魔改补丁：本机没有录音设备时 InputStream 会抛 PortAudioError，
++        # 直接把请求打崩（游戏侧每轮都触发）。这里静默跳过，文字由注入通道提供。
++        try:
++            self._running = True
++            self._reset_state()
++            self.prompt = prompt
++
++            # Start audio stream
++            from sounddevice import InputStream
++            self._stream = InputStream(
++                samplerate=self.SAMPLING_RATE,
++                channels=1,
++                blocksize=self.CHUNK_SIZE,
++                dtype=np.float32,
++                callback=self._create_input_callback(self._audio_queue),
++                latency = 'low'
++            )
++            self._stream.start()
++        except Exception as e:
++            self._running = False
++            logger.warning(f'Microphone unavailable, voice input disabled: {e}')
++            return
++
+         # Start processing thread
+         self._processing_thread = threading.Thread(
+             target=self._process_audio,
