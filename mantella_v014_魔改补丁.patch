@@ -1,5 +1,5 @@
 diff --git a/src/conversation/conversation.py b/src/conversation/conversation.py
-index 7316871..30ce1e9 100644
+index 7316871..b17bb6c 100644
 --- a/src/conversation/conversation.py
 +++ b/src/conversation/conversation.py
 @@ -22,6 +22,7 @@ from src.http.communication_constants import communication_constants as comm_con
@@ -30,7 +30,50 @@ index 7316871..30ce1e9 100644
              # Check if end conversation was requested via tool call
              if self.__output_manager.end_conversation_requested:
                  self.__output_manager.clear_end_conversation_requested()
-@@ -218,52 +232,36 @@ class Conversation:
+@@ -189,14 +203,35 @@ class Conversation:
+                 return comm_consts.KEY_REPLYTYPE_NPCTALK, None
+             else:
+                 #If not ended, ask the conversation type for an automatic user message. If there is None, signal the game that the player must provide it 
+-                new_user_message = self.__conversation_type.get_user_message(self.__context, self.__messages)
+-                if new_user_message:
+-                    new_user_message = self.update_game_events(new_user_message)
+-                    self.__messages.add_message(new_user_message)
+-                    self.__start_generating_npc_sentences()
+-                    return comm_consts.KEY_REPLYTYPE_NPCTALK, None
+-                else:
++                # 魔改补丁B：文字模式——本请求保持挂起，阻塞等待 ts-assistant 注入的文字
++                #（与麦克风模式"挂起等语音"同构）。等到 → 玩家发言 → 生成 → 台词随本请求返回给游戏。
++                wait_start = time.time()
++                injected_wait_text = ''
++                while not injected_wait_text:
++                    injected_wait_text = inject_feed.pop()
++                    if injected_wait_text:
++                        break
++                    # 对话结束（走远/游戏侧结束）就放行，让游戏走收尾流程
++                    if self.has_already_ended:
++                        return comm_consts.KEY_REPLYTYPE_PLAYERTALK, None
++                    if self.__output_manager.end_conversation_requested:
++                        return comm_consts.KEY_REPLYTYPE_PLAYERTALK, None
++                    time.sleep(0.25)
++
++                logger.log(23, f'Injected player text passed to NPC: {injected_wait_text}')
++                player_character = self.__context.npcs_in_conversation.get_player_character()
++                if not player_character:
+                     return comm_consts.KEY_REPLYTYPE_PLAYERTALK, None
++                new_message: UserMessage = UserMessage(self.__context.config, injected_wait_text, player_character.name, False)
++                new_message.is_multi_npc_message = self.__context.npcs_in_conversation.contains_multiple_npcs()
++                new_message = self.update_game_events(new_message)
++                self.__messages.add_message(new_message)
++                self.__start_generating_npc_sentences()
++                # 阻塞等第一句台词生成完，随本请求返回（下一轮 continue 会按语音时长 pacing）
++                next_sentence = self.retrieve_sentence_from_queue()
++                self.last_sentence_audio_length = next_sentence.voice_line_duration + self.__context.config.wait_time_buffer
++                self.last_sentence_start_time = time.time()
++                return comm_consts.KEY_REPLYTYPE_NPCTALK, next_sentence
+ 
+     @utils.time_it
+     def process_player_input(self, player_text: str) -> tuple[str, bool, Sentence|None]:
+@@ -218,52 +253,36 @@ class Conversation:
              self.__stop_generation() # Stop generation of additional sentences right now
              self.__sentences.clear() # Clear any remaining sentences from the list
  
