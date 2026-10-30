@@ -115,14 +115,21 @@ mantella_voice_map:
 ## 4. 随从玩法
 
 1. MO2-SKSE 进游戏 → Mantella 窗口自动弹出「Waiting for player to select an NPC...」。
-2. 包里多一个 Mantella 法术，对任意 NPC 施放即开对话（打字走 **Mantella 网页 UI**
-   `http://localhost:4999/ui`，启动时自动弹浏览器页；麦克风输入本机暂无麦不可用）。
-   **注意（2026-10-30 实战）：**
-   - 打字入口**只有网页 UI**。脚本里的 H 键（ListenerTextHotkey=35）在 v0.14 是死的：
-     Papyrus 侧 `microphoneEnabled` 默认 true 且 0.14 砍掉了 MCM 没法关，按 H 走语音分支被吞。
-   - **自动弹出的浏览器标签页别关**：Mantella 的 HTTP 服务在对话等输入期间会卡死新连接
-     （curl 307 之前全是超时，重启 Mantella 即解），关了标签可能就再也打不开页面。
-   - 对话卡住/页面加载不出 → 重启 Mantella.exe → 重施法术 → 用页面打字。
+2. 包里多一个 Mantella 法术，对任意 NPC 施放即开对话。**打字（2026-10-30 全链路打通）**：
+   游戏重启后开 MCM（系统 → MOD 配置 → Mantella → General）把「Enabled」（麦克风）**关掉** →
+   对 NPC 施法 → 左上角出现 Awaiting player input… → 按 **H** 弹出输入框 → 打字回车 →
+   NPC 用津风回应；每轮说完再按 H。
+   **背景（踩了一下午的坑，别再踩）：**
+   - v0.14 的发布 zip 丢了 SkyUI MCM 配置（`MCM/Config/Mantella/config.json`，git 仓库里本来就
+     没有），MCM 菜单不出现 → Papyrus 侧 `microphoneEnabled` 永远是默认 true → 按 H 走语音分支
+     （没麦=没反应）。已手工补 config.json（sName 四行极简格式，ModName=Mantella），菜单恢复。
+   - 麦克风模式（默认）下：NPC 说完开场白，游戏自动发「等语音输入」请求，Mantella 没麦监听
+     永远等不到 → **HTTP 服务事件循环被堵死**，网页/H/一切新连接全超时，只有重启 Mantella.exe
+     能解。关掉麦克风后走文字模式就没有这个问题。
+   - 网页 `http://localhost:4999/ui` 在 0.14 只是**设置页**（Chat 标签被注释掉），不能打字。
+   - ts-assistant 老滚5随从页有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的
+     mantellaHttp 字段，红了=重启 Mantella）。打字没有外部注入通道（对话轮由游戏驱动），
+     0.14 下第三方程序发不了文本，别再尝试。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
 4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。
 5. **ts-assistant 有配套页面**（菜单 → 工作流 → 老滚5随从）：可以看这些对话记录（按角色、分段渲染）
