@@ -131,6 +131,10 @@ mantella_voice_map:
      （`server/skyrimLiveProxy.mjs`，独立进程、chat-proxy 巡检自愈）占用——游戏流量原样转发，
      同时截下玩家/NPC 台词喂给老滚5随从页的「实时」面板（2 秒刷新）。**4998/4999 分工别动**：
      把 Mantella 改回 4999 会抢代理，游戏对话会断。
+   - **中文输入**：游戏内输入框不走 Windows 输入法（中文 IME 不弹出）。已装
+     **SkyrimInputMethod** v1.1.3（MO2 mod「SkyrimInputMethod」，SKSE 插件，依赖地址库已装）：
+     H 菜单里切中文 IME 打拼音出候选面板，或直接 **Ctrl+V 粘贴中文**（任意复制来源）。
+     需要**重启游戏**加载插件；备选方案：SimpleIME（Nexus 140136）。
    - ts-assistant 老滚5随从页有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的
      mantellaHttp 字段，红了=重启 Mantella）。打字没有外部注入通道（对话轮由游戏驱动），
      0.14 下第三方程序发不了文本，别再尝试；实时面板只读镜像，不注入。
