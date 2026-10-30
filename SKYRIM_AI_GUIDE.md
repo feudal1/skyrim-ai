@@ -49,6 +49,18 @@ API key 放同目录 **GPT_SECRET_KEY.txt**（一行纯 key，别带引号）。
 - 语言设置改成 **Chinese/Simplified Chinese**，NPC 会说中文（我们的 TTS 本来就是中文音色）。
 - `max_response_sentences_single` 默认 4 句，配合 TTS 速度可调小到 2~3，降低等待。
 
+**当前在用（2026-10-30）：智谱 ZCode 个人套餐 key 直连**（原网关欠费 429/错误码 1113 后切换）：
+
+- key 与 ts-assistant 模型设置页同一份：`E:\code\ts-assistant\.local\zcode-config.json` 的 `apiKey`，
+  原样写入 `Documents\My Games\Mantella\GPT_SECRET_KEY.txt`（一行纯 key）。
+- `llm_api = https://open.bigmodel.cn/api/coding/paas/v4`（coding 端点；`/api/paas/v4` 实测也通，
+  ts-assistant 默认走后者，两边可用同一把 key）。
+- `model = glm-5.3-flash`。
+- **思考型模型**：默认 `llm_params` 的 max_tokens=250 会被 reasoning 吃光导致 NPC 空响应，
+  已提到 **1000**。
+- 改 config.ini / key 后要**重启 Mantella.exe（黑窗）**才生效；Mantella 设置 GUI 开着时别点保存，
+  会用界面里的旧值覆盖手改的 ini。
+
 ### TTS（两步走）
 
 1. **先用 Piper 跑通**（默认离线免费，零配置）：`tts_service = Piper`，进游戏确认对话/口型全链路 OK。
