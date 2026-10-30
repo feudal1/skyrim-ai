@@ -117,6 +117,12 @@ mantella_voice_map:
 1. MO2-SKSE 进游戏 → Mantella 窗口自动弹出「Waiting for player to select an NPC...」。
 2. 包里多一个 Mantella 法术，对任意 NPC 施放即开对话（打字走 **Mantella 网页 UI**
    `http://localhost:4999/ui`，启动时自动弹浏览器页；麦克风输入本机暂无麦不可用）。
+   **注意（2026-10-30 实战）：**
+   - 打字入口**只有网页 UI**。脚本里的 H 键（ListenerTextHotkey=35）在 v0.14 是死的：
+     Papyrus 侧 `microphoneEnabled` 默认 true 且 0.14 砍掉了 MCM 没法关，按 H 走语音分支被吞。
+   - **自动弹出的浏览器标签页别关**：Mantella 的 HTTP 服务在对话等输入期间会卡死新连接
+     （curl 307 之前全是超时，重启 Mantella 即解），关了标签可能就再也打不开页面。
+   - 对话卡住/页面加载不出 → 重启 Mantella.exe → 重施法术 → 用页面打字。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
 4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。
 5. **ts-assistant 有配套页面**（菜单 → 工作流 → 老滚5随从）：可以看这些对话记录（按角色、分段渲染）
