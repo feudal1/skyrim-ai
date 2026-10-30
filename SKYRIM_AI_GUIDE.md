@@ -33,6 +33,8 @@ Nexus 清单（按装顺序；SE/AE 通用于当前 Steam 版）：
 | No NPC Greetings（可选） | 746 | 防原版语音插嘴打断 Mantella |
 
 前置：VC++ 2015-2022 运行库（vc_redist.x64.exe）。之后**必须用 MO2 的 SKSE 启动**，别点 Steam 原版 exe。
+桌面快捷方式「老滚5 SKSE (MO2)」已建好：目标是 `ModOrganizer.exe moshortcut://Skyrim Special Edition:SKSE`，
+双击 = 在 MO2 里选 SKSE 运行（mod 全量挂载后才拉起游戏；MO2 已开着时转发给现有实例），不用手动开 MO2 点。
 
 ## 2. Mantella 配置
 
