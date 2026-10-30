@@ -135,6 +135,9 @@ mantella_voice_map:
      **SkyrimInputMethod** v1.1.3（MO2 mod「SkyrimInputMethod」，SKSE 插件，依赖地址库已装）：
      H 菜单里切中文 IME 打拼音出候选面板，或直接 **Ctrl+V 粘贴中文**（任意复制来源）。
      需要**重启游戏**加载插件；备选方案：SimpleIME（Nexus 140136）。
+   - **独立输入窗（推荐）**：`input_bridge.py`（chat-proxy 自动拉起，巡检 8798）——全局热键
+     **Ctrl+Alt+M** 唤出输入窗，打中文回车即自动：聚焦天际 → 模拟 H 开菜单 → 粘贴 → 回车，
+     全程不碰游戏画面不用切窗；Esc 关闭。手动启动：`pythonw input_bridge.py`。
    - ts-assistant 老滚5随从页有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的
      mantellaHttp 字段，红了=重启 Mantella）。打字没有外部注入通道（对话轮由游戏驱动），
      0.14 下第三方程序发不了文本，别再尝试；实时面板只读镜像，不注入。
