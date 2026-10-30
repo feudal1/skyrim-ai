@@ -23,7 +23,7 @@ Nexus 清单（按装顺序；SE/AE 通用于当前 Steam 版）：
 
 | mod | Nexus ID | 说明 |
 |---|---|---|
-| SKSE | 30379 | **Nexus 下载**（silverlock 直链已停更）；1.7.104 对应 SKSE 2.3.1，解压到游戏根目录（MO2 外） |
+| SKSE | 30379 | **Nexus 下载**（silverlock 直链已停更）；**当前游戏已回退 1.6.1170，配 SKSE 2.2.6**（官方构建从 GitHub `ianpatt/skse64` releases 下），解压到游戏根目录（MO2 外） |
 | Address Library for SKSE Plugins | 32444 | 必装 |
 | SkyUI | 12604 | Mantella MCM 菜单 |
 | UIExtensions | 17561 | 打字输入对话用（不装就只能麦克风） |
@@ -100,6 +100,18 @@ mantella_voice_map:
 ## 6. 已知坑
 
 - **Steam 自动更新会打崩 SKSE**：更新后 MO2-SKSE 启动报错，等 SKSE 出新版或临时回退（Steam 里关自动更新最省心）。
+- **2026-10-30 实战：1.7.104 更新打崩 Mantella**：Steam 推送 1.7.104 后 SKSE 2.3.1/地址库 v13 都能跟上，
+  但 Mantella 0.14 的 4 个 SKSE DLL（MantellaDialogue/Launcher/Subtitles/SKSE_HTTP）只认 1.6.1170，
+  SKSE 弹「plugin failed to load」框且默认退出游戏（主对话循环 93 处调 SKSE_HTTP，点否也没用）。
+  **官方修复要等 Mantella 更新**，本机已回退 1.6.1170：
+  1. Steam 控制台（Win+R `steam://nav/console`）依次跑三条 download_depot（manifest 见
+     Nexus 文章 6536「Steam Manifest List」，1170 = 8442952117333549665 / 8042843504692938467 / 1914580699073641964），
+     落地在 `D:\Steam\steamapps\content\app_489830\depot_48983X\`；
+  2. 三个 depot 目录整体覆盖到游戏目录（保覆盖不删除，锁暝/汉化等散装文件不受影响）；
+  3. 换装 SKSE 2.2.6（GitHub ianpatt/skse64 release，配 1.6.1170），删掉 skse64_1_7_104.dll；
+  4. 数据校验点：SkyrimSE.exe 版本应为 1.6.1170.0；skse64.log 四个 Mantella DLL 均 loaded correctly。
+  1170 的 depot 备份留在 `D:\Steam\steamapps\content\app_489830\`（15GB，被强制更新时可直接再覆盖）；
+  注意别在 Steam 里对游戏做「验证完整性」，会把文件刷回最新版。1.6.1179 是 GOG 专属版本，Steam 没有。
 - **CPU 合成延迟**：一句 3~5s 等待。缓解：`max_response_sentences_single` 调小；Mantella 开 `fast_response_mode`；
   根治：给 Python312 装 CUDA 版 torch/gsv-tts-lite 走 GPU。
 - 桥没启动时 Mantella 会静默没有语音（日志里 warn），先进游戏前确认 `curl 127.0.0.1:8792/health` ready。
