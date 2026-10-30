@@ -1,10 +1,13 @@
 @echo off
-rem 老滚5 AI 语音桥：监听 127.0.0.1:8792（8790 ptools 命令桥 / 8791 gsv-lite 已占用，别挪）
-rem 依赖同机 python-tools 仓库：ptools/tts/gsv.py 引擎 + 参考音频 + 微调权重
+rem Mantella GPT-SoVITS TTS bridge: listens on 127.0.0.1:8792
+rem (8790 ptools bridge / 8791 gsv-lite are taken; do not change ports)
+rem Requires the python-tools repo next to this repo:
+rem ptools/tts/gsv.py engine + reference audio + finetuned ckpts
+rem NOTE: keep this file ASCII-only, cmd.exe mis-parses UTF-8 Chinese under GBK codepage
 setlocal
 set "PT=%~dp0..\python-tools"
 if not exist "%PT%\ptools\tts\gsv.py" (
-  echo [mantella-tts] 找不到 python-tools 仓库：%PT%
+  echo [mantella-tts] python-tools repo not found: %PT%
   exit /b 1
 )
 set "PYTHONPATH=%PT%;%PYTHONPATH%"

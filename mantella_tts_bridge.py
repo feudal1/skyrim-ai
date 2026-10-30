@@ -1,7 +1,15 @@
-"""Mantella（老滚5 AI NPC）的 GPT-SoVITS 语音桥：暴露 OpenAI 兼容 /v1/audio/speech。
+"""Mantella（老滚5 AI NPC）的 GPT-SoVITS 语音桥：XTTS 兼容 + OpenAI 兼容双协议。
 
-Mantella 侧配置（settings：tts_service = OpenAI-Compatible，openai_tts_url = http://127.0.0.1:8792）
-→ 台词 POST 到这里（input=台词，voice=游戏内语音类型名，如 femaleyoungeager）
+主用（Mantella v0.14 实装）：XTTS 兼容端点（v0.14 的 src/tts/xtts.py 契约）
+  Mantella 侧配置：tts_service = XTTS，xtts_url = http://127.0.0.1:8792
+  - GET  /               探活（<500 即在线）
+  - GET  /speakers_list  {"zh-cn": {"speakers": [...]}, "en": {...}}（键为清洗后的游戏内语音类型名）
+  - POST /tts_to_audio/  {text, speaker_wav(=语音类型名), language, accent} → WAV 字节
+  - POST /switch_model、/set_tts_settings、GET /get_models_list  应答 200 保平安
+
+备用（Mantella master 未发版的 openai_compatible）：
+  settings：tts_service = OpenAI-Compatible，openai_tts_url = http://127.0.0.1:8792
+  → POST /v1/audio/speech（input=台词，voice=语音类型名）
 → voice 映射成 GPT-SoVITS 预设（默认津风 amatsukaze；config.yaml 可加 mantella_voice_map 覆盖）
 → synth_wav 合成 16bit WAV 返回，Mantella 在游戏内播放并生成口型。
 
@@ -30,6 +38,26 @@ if hasattr(sys.stdout, "reconfigure"):
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8792  # 8790 ptools 命令桥、8791 gsv-lite 已占用，别挪
+
+# 原版天际语音类型（已按 Mantella _sanitize_voice_name 规则清洗：去空格+小写）。
+# Mantella 匹配不到就不出声，宁多勿少；config.yaml 的 mantella_voice_map 键也会并入。
+SKYRIM_VOICE_TYPES = [
+    "femaleyoungeager", "femalesultry", "femaleeventoned", "femalecommoner",
+    "femalecondescending", "femalecocky", "femalecommanding", "femalebrute",
+    "femaleduty", "femalehaughty", "femaletart", "femaleoldgrumpy",
+    "femaleoldkindly", "femaleshrill", "femalescholarly", "femalenord",
+    "femaledarkelf", "femaledarkelfcommoner", "femaledarkelfcynical",
+    "femaleelfhaughty", "femaleelfcold", "femalekhajiit", "femaleargonian",
+    "femaleorc", "femaleassassin", "femalecommander", "femaleguard",
+    "femalehealer", "femaleelder", "femalevampire",
+    "maleyoungeager", "maleeventoned", "malebrute", "malecommoner",
+    "malecondescending", "malecocky", "malecommanding", "maledrunk",
+    "maleduty", "malehaughty", "malesardonic", "maleslycynical",
+    "maleoldgrumpy", "maleoldkindly", "malescholarly", "malenord",
+    "maledarkelf", "maledarkelfcommoner", "maledarkelfcynical",
+    "maleelfhaughty", "maleelfcold", "malekhajiit", "maleargonian",
+    "maleorc", "maleguard", "malesoldier", "malevampire",
+]
 
 _state: dict[str, Any] = {
     "ready": False,
@@ -147,6 +175,15 @@ def _synthesize(body: dict[str, Any]) -> bytes:
     return wav
 
 
+def _xtts_speakers() -> dict[str, Any]:
+    """Mantella v0.14 读 all_speakers[language]['speakers']（元素为清洗后的语音类型名字符串）。"""
+    voices = dict.fromkeys(SKYRIM_VOICE_TYPES)
+    for key in (_cfg.get("mantella_voice_map") or {}):
+        voices.setdefault(str(key).strip().lower(), None)
+    speakers = list(voices)
+    return {lang: {"speakers": speakers} for lang in ("zh-cn", "zh", "en")}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -163,9 +200,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self) -> None:  # noqa: N802
-        path = urlparse(self.path).path
+        path = urlparse(self.path).path.rstrip("/") or "/"
         if path in ("/", "/health", "/ping"):
-            # Mantella 启动时 GET 根路径探活：任何 HTTP 响应都算在线；加载中也 200
+            # Mantella 启动时 GET 根路径探活：任何 <500 都算在线；加载中也 200
             code = 500 if _state["error"] else 200
             self._send_json(
                 code,
@@ -179,21 +216,15 @@ class Handler(BaseHTTPRequestHandler):
                     "last_synth": _state["last_synth"],
                 },
             )
-            return
-        self._send_json(404, {"ok": False, "error": "not found"})
+        elif path == "/speakers_list":
+            self._send_json(200, _xtts_speakers())
+        elif path == "/get_models_list":
+            self._send_json(200, ["main"])
+        else:
+            self._send_json(404, {"ok": False, "error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
-        path = urlparse(self.path).path
-        # openai_compatible 客户端：base url 不带 /v1 时打 /v1/audio/speech，带了就打 /audio/speech
-        if path not in ("/v1/audio/speech", "/audio/speech"):
-            self._send_json(404, {"ok": False, "error": "not found"})
-            return
-        if not _state["ready"]:
-            self._send_json(
-                503,
-                {"ok": False, "error": _state["error"] or "model loading"},
-            )
-            return
+        path = urlparse(self.path).path.rstrip("/") or "/"
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b"{}"
         try:
@@ -203,8 +234,30 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._send_json(400, {"ok": False, "error": f"bad json: {e}"})
             return
+        if path in ("/switch_model", "/set_tts_settings"):
+            # XTTS 客户端后台线程发来，应答即可；引擎/参数由本桥自管
+            self._send_json(200, {"ok": True})
+            return
+        if path == "/tts_to_audio":
+            # XTTS 兼容合成：speaker_wav=语音类型名，language/accent 忽略（引擎是中文音色）
+            if not _state["ready"]:
+                self._send_json(503, {"ok": False, "error": _state["error"] or "model loading"})
+                return
+            synth_body = {
+                "input": str(body.get("text") or ""),
+                "voice": str(body.get("speaker_wav") or ""),
+            }
+        elif path in ("/v1/audio/speech", "/audio/speech"):
+            # openai_compatible 客户端：base url 不带 /v1 时打 /v1/audio/speech，带了就打 /audio/speech
+            if not _state["ready"]:
+                self._send_json(503, {"ok": False, "error": _state["error"] or "model loading"})
+                return
+            synth_body = body
+        else:
+            self._send_json(404, {"ok": False, "error": "not found"})
+            return
         try:
-            wav = _synthesize(body)
+            wav = _synthesize(synth_body)
         except ValueError as e:
             self._send_json(400, {"ok": False, "error": str(e)})
             return
@@ -212,7 +265,7 @@ class Handler(BaseHTTPRequestHandler):
             traceback.print_exc()
             _state["last_synth"] = {
                 "ok": False,
-                "voice": str(body.get("voice") or ""),
+                "voice": str(synth_body.get("voice") or ""),
                 "error": f"{type(e).__name__}: {e}",
             }
             self._send_json(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})

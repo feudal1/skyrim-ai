@@ -7,7 +7,7 @@
 麦克风(Moonshine本地STT) ─┐
 打字(UIExtensions)       ├→ Mantella.exe(Python后端) ─→ LLM(自家网关, OpenAI兼容)
                           │        │
-                          │        └→ 台词文本 ─→ 语音桥 127.0.0.1:8792 /v1/audio/speech
+                          │        └→ 台词文本 ─→ 语音桥 127.0.0.1:8792 XTTS 兼容 /tts_to_audio/
                           │                        (本仓库 mantella_tts_bridge.py)
                           │                            └→ GPT-SoVITS 津风(amatsukaze) → WAV
                           └→ 游戏内: 播放+字幕+FonixData生成口型(.lip)
@@ -64,12 +64,17 @@ API key 放同目录 **GPT_SECRET_KEY.txt**（一行纯 key，别带引号）。
 ### TTS（两步走）
 
 1. **先用 Piper 跑通**（默认离线免费，零配置）：`tts_service = Piper`，进游戏确认对话/口型全链路 OK。
-2. **切津风语音**：`tts_service = OpenAI-Compatible`，
-   `openai_tts_url = http://127.0.0.1:8792`，`openai_tts_model = default`。
-   本地 URL Mantella 发假 Bearer key，桥不校验。
-   - 请求契约（已按 Mantella `src/tts/openai_compatible.py` 核对）：POST `{url}/v1/audio/speech`，
-     body `{model, input, voice, response_format:"wav", speed}`，返回 WAV 字节。
-   - `voice` 是 NPC 的游戏内语音类型名（如 `femaleyoungeager`），桥做映射。
+2. **切津风语音**（桥提供 XTTS 兼容端点）：`tts_service = XTTS`，`xtts_url = http://127.0.0.1:8792`，
+   其余 xtts_* 设置保持默认（`xtts_default_model = main` 时 Mantella 不再拉模型列表，最省事）。
+   - Mantella v0.14（当前最新 release）的 TTS 实装只有 Piper/XTTS/xVASynth，指南早期写的
+     `OpenAI-Compatible`（`src/tts/openai_compatible.py`）还在 master 没发版，**v0.14 配了也不认**。
+   - 所以桥按 v0.14 `src/tts/xtts.py` 契约做了 XTTS 兼容垫片：`GET /`（探活）、
+     `GET /speakers_list`（报全量原版语音类型，键 `zh-cn`/`en`）、`POST /tts_to_audio/`
+     （text+speaker_wav → WAV 字节，Mantella 自己转 16bit）、`/switch_model` `/set_tts_settings`
+     `/get_models_list` 应答 200 保平安。
+   - NPC 语音类型 → 音色映射仍由桥做（`config.yaml` 的 `mantella_voice_map`）；语音类型不在
+     speakers 名单里 Mantella 会「could not identify voice model」然后静音，桥内置了原版全量名单。
+   - OpenAI 兼容 `/v1/audio/speech` 仍在（Mantella 以后发版可直接切），`openai_tts_url = http://127.0.0.1:8792`。
 
 ## 3. 语音桥（skyrim-ai 本仓库，已就绪）
 
@@ -78,9 +83,12 @@ E:\code\skyrim-ai\run_bridge.bat        # 监听 127.0.0.1:8792（= py -3.12 man
 ```
 
 - 端口约定：8790 ptools 命令桥 / 8791 gsv-lite / **8792 本桥**，别挪。
+- 协议：XTTS 兼容（Mantella v0.14 在用）+ OpenAI 兼容（备用），见 §2 TTS。
 - 引擎依赖同机 **python-tools** 仓库（`ptools/tts/gsv.py` + 参考音频 + 微调权重都在那边），
   `run_bridge.bat` 已自动把它加进 PYTHONPATH；`gsv_tts` 装在 **Python312 全局**（`.venv` 里没有），
   换环境要先 `pip install gsv-tts-lite==0.4.3`。
+- `run_bridge.bat` **必须纯 ASCII**（注释也不行）：cmd 在 GBK 代码页下解析 UTF-8 中文 bat 会把
+  字节流切碎、把注释片段当命令执行（2026-10-30 实战踩坑）。
 - 音色映射：默认任何 NPC 都出 **amatsukaze（津风）**；想按语音类型区分，改本仓库 `config.yaml`：
 
 ```yaml
@@ -93,6 +101,8 @@ mantella_voice_map:
 - 实现落点：本仓库 `mantella_tts_bridge.py`（HTTP 层）+ python-tools `ptools/tts/gsv.py` 的
   `synth_wav()`（只合成不外放）。
 - 2026-10-29 实测：CPU 两句 3.4s 音频合成 9.65s、模型加载 10s、返回 32kHz/16bit/单声道 WAV。
+- 2026-10-30 实测（XTTS 端点）：模型加载 9~25s，首句 3.2s 音频 8.2s 返回（32kHz，soundfile 可读，
+  Mantella 侧 `_convert_to_16bit` 兼容）。
 
 ## 4. 随从玩法
 

@@ -1,5 +1,6 @@
 # Mantella 语音桥配置（mantella_tts_bridge.py 读本文件，须与本文件同目录）
-# Mantella 侧对应：tts_service = OpenAI-Compatible，openai_tts_url = http://127.0.0.1:8792
+# Mantella 侧对应：tts_service = XTTS，xtts_url = http://127.0.0.1:8792
+# （v0.14 只有 Piper/XTTS/xVASynth，桥提供 XTTS 兼容端点；OpenAI 兼容 /v1/audio/speech 也保留）
 
 # 默认音色 = GPT-SoVITS 预设名（PRESETS 定义在同机 python-tools 的 ptools/tts/gsv.py）
 mantella_default_preset: amatsukaze

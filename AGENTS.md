@@ -6,9 +6,11 @@
 ## 架构与端口
 
 - 链路：Mantella（游戏内 mod 后端）→ 本仓库 `mantella_tts_bridge.py`（127.0.0.1:**8792**，
-  OpenAI 兼容 `/v1/audio/speech`）→ python-tools `ptools/tts/gsv.py` 的 `synth_wav()` → WAV。
+  XTTS 兼容 `/tts_to_audio/` + OpenAI 兼容 `/v1/audio/speech`，v0.14 走前者）→
+  python-tools `ptools/tts/gsv.py` 的 `synth_wav()` → WAV。
 - 端口约定：8790 ptools 命令桥 / 8791 gsv-lite / **8792 本桥**，别挪。
-- LLM 不归本仓库管：Mantella 直连自家 OpenAI 兼容网关（ts-assistant chat-proxy 8787 或直连）。
+- LLM 不归本仓库管：Mantella 直连智谱（ZCode key，见指南 §2「当前在用」）或自家网关。
+- `run_bridge.bat` 必须**纯 ASCII**（含注释）：cmd 在 GBK 代码页下会把 UTF-8 中文字节切碎执行。
 
 ## 硬依赖（同机）
 
