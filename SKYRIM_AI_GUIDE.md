@@ -153,6 +153,8 @@ mantella_voice_map:
      才进游戏）。手动兜底：`run_mantella_source.bat`（忘了走快捷方式流程，SKSE 会拉起旧 exe
      兜底，语音正常但页面发字会提示被拒绝）。Python 3.11.9 在 `E:\code\py311`，venv 在源码
      目录 `.venv`，依赖清华源安装（moonshine/ playsound 两个 git/源码包不需要）。
+     **源码版读 key 的位置和 exe 不同**：`E:\code\mantella_source\GPT_SECRET_KEY.txt`
+     （启动器每次自动从 Documents 同步；漏了会 401 令牌无效——key 为空时回退到环境变量）。
      备用：旧 exe 照常能跑（SKSE 忘跑源码版时自动拉起它）；游戏内 H+Ctrl+V 也仍可用
      （SkyrimInputMethod 已装）。ts 页面「网页输入」健康点照旧。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
