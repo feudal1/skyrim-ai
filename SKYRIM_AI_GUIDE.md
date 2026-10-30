@@ -138,9 +138,15 @@ mantella_voice_map:
    - **独立输入窗（推荐）**：`input_bridge.py`（chat-proxy 自动拉起，巡检 8798）——全局热键
      **Ctrl+Alt+M** 唤出输入窗，打中文回车即自动：聚焦天际 → 模拟 H 开菜单 → 粘贴 → 回车，
      全程不碰游戏画面不用切窗；Esc 关闭。手动启动：`pythonw input_bridge.py`。
-   - ts-assistant 老滚5随从页有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的
-     mantellaHttp 字段，红了=重启 Mantella）。打字没有外部注入通道（对话轮由游戏驱动），
-     0.14 下第三方程序发不了文本，别再尝试；实时面板只读镜像，不注入。
+   - **打字进游戏的两条路**（对话轮由游戏驱动，Mantella 的 HTTP 接口本身注不进文本，
+     但可以模拟键盘让游戏自己走菜单）：
+     ① ts-assistant 老滚5随从页「实时」面板下方输入框 →「发送到游戏」：
+        自动聚焦天际 → 模拟 H 开菜单 → 粘贴 → 回车（实现 `skyrim-ai/send_to_skyrim.ps1`，
+        接口 `POST /api/skyrim/send`）。注意点发送时别自己先按 H（会多个字母 h）；
+        游戏最小化会报找不到窗口。
+     ② 游戏内按 H + Ctrl+V 粘贴（SkyrimInputMethod 支持）。
+     ts 页面还有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的 mantellaHttp 字段，
+     红了=重启 Mantella）。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
 4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。**只在对话结束/重载时
    落盘**（源码 `conversation.py` 只有 end/reload 才调 save），聊的过程中 ts-assistant 页面是空的，
