@@ -1,5 +1,5 @@
 diff --git a/src/conversation/conversation.py b/src/conversation/conversation.py
-index 7316871..955ecd9 100644
+index 7316871..30ce1e9 100644
 --- a/src/conversation/conversation.py
 +++ b/src/conversation/conversation.py
 @@ -22,6 +22,7 @@ from src.http.communication_constants import communication_constants as comm_con
@@ -10,7 +10,27 @@ index 7316871..955ecd9 100644
  
  logger = utils.get_logger()
  
-@@ -218,52 +219,36 @@ class Conversation:
+@@ -178,6 +179,19 @@ class Conversation:
+             self.last_sentence_start_time = time.time()
+             return comm_consts.KEY_REPLYTYPE_NPCTALK, next_sentence
+         else:
++            # 魔改补丁：ts-assistant 注入的文字 → 当作玩家发言直接生成回应。
++            # 文字模式（H 菜单）下游戏不发轮询请求，必须在这里主动消费注入，NPC 才会接话。
++            injected_text = inject_feed.pop()
++            if injected_text:
++                player_character = self.__context.npcs_in_conversation.get_player_character()
++                if player_character:
++                    logger.log(23, f'Injected player text passed to NPC: {injected_text}')
++                    new_message: UserMessage = UserMessage(self.__context.config, injected_text, player_character.name, False)
++                    new_message.is_multi_npc_message = self.__context.npcs_in_conversation.contains_multiple_npcs()
++                    new_message = self.update_game_events(new_message)
++                    self.__messages.add_message(new_message)
++                    self.__start_generating_npc_sentences()
++                    return comm_consts.KEY_REPLYTYPE_NPCTALK, None
+             # Check if end conversation was requested via tool call
+             if self.__output_manager.end_conversation_requested:
+                 self.__output_manager.clear_end_conversation_requested()
+@@ -218,52 +232,36 @@ class Conversation:
              self.__stop_generation() # Stop generation of additional sentences right now
              self.__sentences.clear() # Clear any remaining sentences from the list
  
