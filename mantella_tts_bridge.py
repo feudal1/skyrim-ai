@@ -41,22 +41,48 @@ DEFAULT_PORT = 8792  # 8790 ptools 命令桥、8791 gsv-lite 已占用，别挪
 
 # 原版天际语音类型（已按 Mantella _sanitize_voice_name 规则清洗：去空格+小写）。
 # Mantella 匹配不到就不出声，宁多勿少；config.yaml 的 mantella_voice_map 键也会并入。
+# 原版+常见 mod NPC 语音类型全量名单，生成自 Mantella 自带 skyrim_characters.csv 的
+# voice_model 列（147 种，已按 _sanitize_voice_name 规则：去空格+小写）。
+# Mantella 匹配不到就不出声，宁多勿少；config.yaml 的 mantella_voice_map 键也会并入。
+# 重生成：读该 CSV 去重即可。
 SKYRIM_VOICE_TYPES = [
-    "femaleyoungeager", "femalesultry", "femaleeventoned", "femalecommoner",
-    "femalecondescending", "femalecocky", "femalecommanding", "femalebrute",
-    "femaleduty", "femalehaughty", "femaletart", "femaleoldgrumpy",
-    "femaleoldkindly", "femaleshrill", "femalescholarly", "femalenord",
-    "femaledarkelf", "femaledarkelfcommoner", "femaledarkelfcynical",
-    "femaleelfhaughty", "femaleelfcold", "femalekhajiit", "femaleargonian",
-    "femaleorc", "femaleassassin", "femalecommander", "femaleguard",
-    "femalehealer", "femaleelder", "femalevampire",
-    "maleyoungeager", "maleeventoned", "malebrute", "malecommoner",
-    "malecondescending", "malecocky", "malecommanding", "maledrunk",
-    "maleduty", "malehaughty", "malesardonic", "maleslycynical",
-    "maleoldgrumpy", "maleoldkindly", "malescholarly", "malenord",
-    "maledarkelf", "maledarkelfcommoner", "maledarkelfcynical",
-    "maleelfhaughty", "maleelfcold", "malekhajiit", "maleargonian",
-    "maleorc", "maleguard", "malesoldier", "malevampire",
+    "adril", "alduin", "amaleevoice", "amonghist",
+    "ancano", "anumla", "arch-curate_vyrthur", "arngeir",
+    "astrid", "auri", "averna", "azura",
+    "azura_gormlaith", "barbas", "brynjolf", "callen",
+    "cicero", "clavicus", "cyrfemaleenergetic", "cyrfemalesultry",
+    "cyrmaleguttural", "cyrmalekhajiitmercurial", "cyrmalestandard", "daegon",
+    "daenlyn", "dagrilon", "deirdre", "delphine",
+    "delvin", "dexion", "dragon", "duraz",
+    "dwemerconstruct", "elana", "eleanor", "elenwen",
+    "esbern", "eudora", "extendedsheogorath", "femaleargonian",
+    "femalechild", "femalecommander", "femalecommoner", "femalecondescending",
+    "femalecoward", "femaledarkelf", "femaledarkelfcommoner", "femaledarkseducer",
+    "femaleelfhaughty", "femaleeventoned", "femalegoldensaint", "femalekhajiit",
+    "femaleneisavoice", "femalenord", "femaleoldgrumpy", "femaleoldkindly",
+    "femaleorc", "femaleshrill", "femalesultry", "femalevampire",
+    "femaleyoungeager", "fironet", "florentius", "frea",
+    "froa", "fura", "galmar", "garan",
+    "gelebor", "gorrvoice", "gunmar", "hadvar",
+    "hagraven", "harkon", "inigoreworked", "iorel",
+    "isobel", "isran", "jadevoice", "jiub",
+    "jolene", "karliah", "kodlakwhitemane", "lajjan",
+    "livia", "lleril", "m'rissi", "maleargonian",
+    "malebandit", "malebrute", "malechild", "malecommander",
+    "malecommoner", "malecommoneraccented", "malecondescending", "malecoward",
+    "maledarkelfcommoner", "maledarkelfcynical", "maledrunk", "maledunmer",
+    "maleelfhaughty", "maleeventoned", "maleeventonedaccented", "maleghost",
+    "maleguard", "malekhajiit", "malenord", "malenordcommander",
+    "maleoldgrumpy", "maleoldkindly", "maleorc", "maleslycynical",
+    "malesoldier", "malevampire", "malewarlock", "maleyoungeager",
+    "maven", "mephala", "mercerfrey", "meresine",
+    "miraak", "mirabelleervine", "miranda_lawson", "modyn",
+    "nazir", "neloth", "nocturnal", "odahviing",
+    "paarthurnax", "raynes", "recorder", "redcap",
+    "riekling", "rumarin", "septimus_signus", "serana",
+    "skjel", "sofia", "storn", "tikridvoice",
+    "tulius", "ulfric", "valerica", "valgus",
+    "veralene", "vex", "zoravoice",
 ]
 
 _state: dict[str, Any] = {

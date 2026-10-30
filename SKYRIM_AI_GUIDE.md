@@ -51,8 +51,13 @@ API key 放同目录 **GPT_SECRET_KEY.txt**（一行纯 key，别带引号）。
 
 **当前在用（2026-10-30）：智谱 ZCode 个人套餐 key 直连**（原网关欠费 429/错误码 1113 后切换）：
 
-- key 与 ts-assistant 模型设置页同一份：`E:\code\ts-assistant\.local\zcode-config.json` 的 `apiKey`，
-  原样写入 `Documents\My Games\Mantella\GPT_SECRET_KEY.txt`（一行纯 key）。
+- key 与 ts-assistant 模型设置页同一份：`E:\code\ts-assistant\.local\zcode-config.json` 的 `apiKey`。
+  **注意 Mantella 的 key 文件有两份、实际读的是 mod 目录那份**（2026-10-30 实战：只改 Documents
+  那份导致游戏里一直 429/1113，curl 却通）：
+  1. `…\ModOrganizer\Skyrim Special Edition\mods\Mantella\GPT_SECRET_KEY.txt` ← **Mantella 读这份**，
+     设置 GUI 保存时也写这份；
+  2. `Documents\My Games\Mantella\GPT_SECRET_KEY.txt`（同步写，防两处不一致）。
+  改完重启 Mantella.exe 生效。
 - `llm_api = https://open.bigmodel.cn/api/coding/paas/v4`（coding 端点；`/api/paas/v4` 实测也通，
   ts-assistant 默认走后者，两边可用同一把 key）。
 - `model = glm-5.3-flash`。
@@ -73,7 +78,10 @@ API key 放同目录 **GPT_SECRET_KEY.txt**（一行纯 key，别带引号）。
      （text+speaker_wav → WAV 字节，Mantella 自己转 16bit）、`/switch_model` `/set_tts_settings`
      `/get_models_list` 应答 200 保平安。
    - NPC 语音类型 → 音色映射仍由桥做（`config.yaml` 的 `mantella_voice_map`）；语音类型不在
-     speakers 名单里 Mantella 会「could not identify voice model」然后静音，桥内置了原版全量名单。
+     speakers 名单里 Mantella 会「could not identify voice model」然后静音（2026-10-30 实战：
+     法仁加 `MaleEvenTonedAccented` 不在手工名单里就没声）。桥现在内置 **147 种全量名单**，
+     生成自 Mantella 自带 `data/Skyrim/skyrim_characters.csv` 的 `voice_model` 列（含 mod NPC
+     专属语音），重生成：读该 CSV 去重即可。
    - OpenAI 兼容 `/v1/audio/speech` 仍在（Mantella 以后发版可直接切），`openai_tts_url = http://127.0.0.1:8792`。
 
 ## 3. 语音桥（skyrim-ai 本仓库，已就绪）
@@ -138,4 +146,8 @@ mantella_voice_map:
   根治：给 Python312 装 CUDA 版 torch/gsv-tts-lite 走 GPU。
 - 桥没启动时 Mantella 会静默没有语音（日志里 warn），先进游戏前确认 `curl 127.0.0.1:8792/health` ready。
 - mod 全装在 MO2 虚拟目录，卸载=取消勾选；游戏目录本体保持干净。
+- 本机没插麦克风/录音设备：Mantella 报 `sounddevice.PortAudioError … MME error 1` 是开不了录音流，
+  不是 bug；打字对话（UIExtensions）不受影响，要语音输入先插麦并在声音设置启用。
+- 桥进程也可能悄悄挂掉（2026-10-30 实战：Mantella 16:20 启动时桥已死，还连累它去自启不存在的
+  本地 XTTS 报 `WinError 267`）。进游戏前 `curl 127.0.0.1:8792/health`，挂了就重跑 `run_bridge.bat`。
 - 别对着 Program Files 里的老安装位置硬装，权限+路径双坑。
