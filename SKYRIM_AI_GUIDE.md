@@ -127,9 +127,13 @@ mantella_voice_map:
      永远等不到 → **HTTP 服务事件循环被堵死**，网页/H/一切新连接全超时，只有重启 Mantella.exe
      能解。关掉麦克风后走文字模式就没有这个问题。
    - 网页 `http://localhost:4999/ui` 在 0.14 只是**设置页**（Chat 标签被注释掉），不能打字。
+   - **实时看对话**：Mantella 已挪到 4998（config.ini `port`），4999 由 ts-assistant 的镜像代理
+     （`server/skyrimLiveProxy.mjs`，独立进程、chat-proxy 巡检自愈）占用——游戏流量原样转发，
+     同时截下玩家/NPC 台词喂给老滚5随从页的「实时」面板（2 秒刷新）。**4998/4999 分工别动**：
+     把 Mantella 改回 4999 会抢代理，游戏对话会断。
    - ts-assistant 老滚5随从页有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的
      mantellaHttp 字段，红了=重启 Mantella）。打字没有外部注入通道（对话轮由游戏驱动），
-     0.14 下第三方程序发不了文本，别再尝试。
+     0.14 下第三方程序发不了文本，别再尝试；实时面板只读镜像，不注入。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
 4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。**只在对话结束/重载时
    落盘**（源码 `conversation.py` 只有 end/reload 才调 save），聊的过程中 ts-assistant 页面是空的，
