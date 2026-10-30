@@ -120,16 +120,40 @@ def hotkey_loop(ui: "queue.Queue") -> None:
             ui.put(("show", None))
 
 
-# —— 健康口（chat-proxy 巡检 8798） ——
+# —— 健康口 + 发送口（chat-proxy 巡检 8798；/api/skyrim/send 转发到 /send） ——
 def health_server() -> None:
+    import json as _json
+
     class H(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802
-            body = b'{"ok":true,"app":"skyrim-input-bridge"}'
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
+        def _json(self, code: int, obj: dict) -> None:
+            body = _json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def do_GET(self):  # noqa: N802
+            if self.path.split("?")[0] == "/health":
+                self._json(200, {"ok": True, "app": "skyrim-input-bridge"})
+                return
+            self._json(404, {"ok": False})
+
+        def do_POST(self):  # noqa: N802
+            if self.path.split("?")[0] != "/send":
+                self._json(404, {"ok": False})
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = _json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+                text = str(body.get("text") or "").strip()
+                if not text or len(text) > 300:
+                    self._json(400, {"ok": False, "message": "text 需为 1~300 字"})
+                    return
+                result = deliver(text)
+                self._json(200, {"success": result.startswith("已发送"), "message": result})
+            except Exception as e:  # 防御：桥不能崩
+                self._json(200, {"success": False, "message": f"{type(e).__name__}: {e}"})
 
         def log_message(self, *a):  # 静默
             pass

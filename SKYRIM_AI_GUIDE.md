@@ -145,9 +145,9 @@ mantella_voice_map:
    - **打字进游戏的两条路**（对话轮由游戏驱动，Mantella 的 HTTP 接口本身注不进文本，
      但可以模拟键盘让游戏自己走菜单）：
      ① ts-assistant 老滚5随从页「实时」面板下方输入框 →「发送到游戏」：
-        自动聚焦天际 → 模拟 H 开菜单 → 粘贴 → 回车（实现 `skyrim-ai/send_to_skyrim.ps1`，
-        接口 `POST /api/skyrim/send`）。注意点发送时别自己先按 H（会多个字母 h）；
-        游戏最小化会报找不到窗口。
+        chat-proxy 转发给输入桥（`input_bridge.py` 的 8798 `/send`），由它聚焦天际 →
+        模拟 H 开菜单 → 粘贴 → 回车（ctypes SendInput，无 PowerShell 编译）。
+        注意点发送时别自己先按 H（会多个字母 h）；游戏最小化会报找不到窗口。
      ② 游戏内按 H + Ctrl+V 粘贴（SkyrimInputMethod 支持）。
      ts 页面还有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的 mantellaHttp 字段，
      红了=重启 Mantella）。
