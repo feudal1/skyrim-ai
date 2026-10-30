@@ -1,0 +1,25 @@
+# Mantella 语音桥配置（mantella_tts_bridge.py 读本文件，须与本文件同目录）
+# Mantella 侧对应：tts_service = OpenAI-Compatible，openai_tts_url = http://127.0.0.1:8792
+
+# 默认音色 = GPT-SoVITS 预设名（PRESETS 定义在同机 python-tools 的 ptools/tts/gsv.py）
+mantella_default_preset: amatsukaze
+
+# 游戏内语音类型名 → 预设（键支持包含匹配；不命中走 mantella_default_preset）
+mantella_voice_map:
+  femaleyoungeager: amatsukaze
+  femalecommander: laffey_anan
+
+# gsv-tts-lite 引擎开关（与 python-tools 侧同名配置同义）
+gsv_use_bert: false
+gsv_auto_bert: false
+gsv_use_flash_attn: false
+
+# 微调权重（留空 = 官方底模 + 预设参考音频，即当前实际在用的效果）。
+# 天津风微调模型在同机 python-tools，想启用就取消注释：
+# gsv_gpt_model: "E:\\code\\python-tools\\ptools\\tts\\amatsukaze_ckpt\\amatsukaze-e60.ckpt"
+# gsv_sovits_model: "E:\\code\\python-tools\\ptools\\tts\\amatsukaze_ckpt\\amatsukaze_e30_s660.pth"
+
+# 参考音频覆盖（留空 = 用预设自带的，位于 python-tools ptools/tts/）
+# gsv_spk_audio:
+# gsv_prompt_audio:
+# gsv_prompt_text:

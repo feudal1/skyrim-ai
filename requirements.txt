@@ -1,0 +1,6 @@
+# 装在 Python312 全局（gsv_tts 引擎在全局，.venv 里没有）
+# py -3.12 -m pip install -r requirements.txt
+pyyaml
+numpy
+soundfile
+gsv-tts-lite==0.4.3
