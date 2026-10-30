@@ -118,6 +118,9 @@ mantella_voice_map:
 2. 包里多一个 Mantella 法术，对任意 NPC 施放即开对话（打字走 UIExtensions，或按麦克风键说话）。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
 4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。
+5. **ts-assistant 有配套页面**（菜单 → 工作流 → 老滚5随从）：可以看这些对话记录（按角色、分段渲染）
+   和截游戏画面（手动或定时自动截，独占全屏也能截，走 ffmpeg ddagrab）；详见 ts-assistant
+   仓库 AGENTS.md 的「老滚5随从」节。
 
 ## 5. 验收清单
 
