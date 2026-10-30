@@ -234,3 +234,21 @@ index a472d5c..e20056b 100644
          # Start processing thread
          self._processing_thread = threading.Thread(
              target=self._process_audio,
+diff --git a/src/tts/xtts.py b/src/tts/xtts.py
+index 00c59c5..1604fff 100644
+--- a/src/tts/xtts.py
++++ b/src/tts/xtts.py
+@@ -67,6 +67,13 @@ class XTTS(TTSable):
+     def change_voice(self, voice: str, in_game_voice: str | None = None, csv_in_game_voice: str | None = None, advanced_voice_model: str | None = None, voice_accent: str | None = None, voice_gender: int | None = None, voice_race: str | None = None):
+         logger.log(self._loglevel, 'Loading voice model...')
+ 
++        # 魔改补丁：启动时语音桥(TTS server)可能还没起，名单会是空的。
++        # 每次换语音前发现名单为空就重拉一次，桥晚起也能自愈。
++        if not self.__available_speakers:
++            logger.log(self._loglevel, 'Speaker list empty, re-fetching from TTS server...')
++            self.__available_speakers = self._get_available_speakers()
++            self.__available_speakers = [self._sanitize_voice_name(speaker) for speaker in self.__available_speakers]
++
+         selected_voice: str | None = self._select_voice_type(voice, in_game_voice, csv_in_game_voice, advanced_voice_model)
+ 
+         if (selected_voice and selected_voice.lower() in ['maleeventoned','femaleeventoned']) and (self._game.base_game == GameEnum.FALLOUT4):
