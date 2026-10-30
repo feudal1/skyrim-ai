@@ -33,8 +33,9 @@ Nexus 清单（按装顺序；SE/AE 通用于当前 Steam 版）：
 | No NPC Greetings（可选） | 746 | 防原版语音插嘴打断 Mantella |
 
 前置：VC++ 2015-2022 运行库（vc_redist.x64.exe）。之后**必须用 MO2 的 SKSE 启动**，别点 Steam 原版 exe。
-桌面快捷方式「老滚5 SKSE (MO2)」已建好：目标是 `ModOrganizer.exe moshortcut://Skyrim Special Edition:SKSE`，
-双击 = 在 MO2 里选 SKSE 运行（mod 全量挂载后才拉起游戏；MO2 已开着时转发给现有实例），不用手动开 MO2 点。
+桌面快捷方式「老滚5 SKSE (MO2)」= 一键启动器（`mantella_source\launch_skyrim_with_mantella.bat`）：
+先起源码版 Mantella 等 4998 就绪 → 拉 `ModOrganizer.exe moshortcut://Skyrim Special Edition:SKSE`
+（mod 全量挂载后才拉起游戏；MO2 已开着时转发给现有实例），不用手动开 MO2 点。
 
 ## 2. Mantella 配置
 
@@ -148,8 +149,9 @@ mantella_voice_map:
      ② HTTP 处理进线程池（服务不再被对话等输入堵死，网页/新连接永远可用）；
      ③ 新增 `POST /mantella_inject`——ts 页面「实时」面板输入框「发送到游戏」的文字直接注入
         为玩家发言，游戏内 NPC 原生回应。**无需 H 键、无需粘贴、无需输入法、无需 MCM**。
-     启动：进游戏前先跑 `E:\code\mantella_source\run_mantella_source.bat`（忘了跑 SKSE 会拉起
-     旧 exe，语音正常但页面发字会提示被拒绝）。Python 3.11.9 在 `E:\code\py311`，venv 在源码
+     启动：**桌面快捷方式「老滚5 SKSE (MO2)」已集成**——双击先起源码版 Mantella（4998 就绪
+     才进游戏）。手动兜底：`run_mantella_source.bat`（忘了走快捷方式流程，SKSE 会拉起旧 exe
+     兜底，语音正常但页面发字会提示被拒绝）。Python 3.11.9 在 `E:\code\py311`，venv 在源码
      目录 `.venv`，依赖清华源安装（moonshine/ playsound 两个 git/源码包不需要）。
      备用：旧 exe 照常能跑（SKSE 忘跑源码版时自动拉起它）；游戏内 H+Ctrl+V 也仍可用
      （SkyrimInputMethod 已装）。ts 页面「网页输入」健康点照旧。
