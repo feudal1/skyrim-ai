@@ -115,7 +115,8 @@ mantella_voice_map:
 ## 4. 随从玩法
 
 1. MO2-SKSE 进游戏 → Mantella 窗口自动弹出「Waiting for player to select an NPC...」。
-2. 包里多一个 Mantella 法术，对任意 NPC 施放即开对话（打字走 UIExtensions，或按麦克风键说话）。
+2. 包里多一个 Mantella 法术，对任意 NPC 施放即开对话（打字走 **Mantella 网页 UI**
+   `http://localhost:4999/ui`，启动时自动弹浏览器页；麦克风输入本机暂无麦不可用）。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
 4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。
 5. **ts-assistant 有配套页面**（菜单 → 工作流 → 老滚5随从）：可以看这些对话记录（按角色、分段渲染）
@@ -147,6 +148,13 @@ mantella_voice_map:
   注意别在 Steam 里对游戏做「验证完整性」，会把文件刷回最新版。1.6.1179 是 GOG 专属版本，Steam 没有。
 - **CPU 合成延迟**：一句 3~5s 等待。缓解：`max_response_sentences_single` 调小；Mantella 开 `fast_response_mode`；
   根治：给 Python312 装 CUDA 版 torch/gsv-tts-lite 走 GPU。
+- **口型（.lip）本机未通**：Mantella 自带的 34MB FaceFXWrapper（内嵌 Creation Kit 构建，在
+  `mods\Mantella\Sound\Voice\Processing\`）在本机 Windows 26200 上**静默 exit 1**——沙箱内外、
+  无空格路径、WOW64/UCRT/x86 运行库全查过，Defender 无拦截，原因未明（2026-10-30）。
+  已按 v0.14 调用契约配好 `facefx_folder`（mod 内 `SKSE\Plugins\MantellaSoftware\facefx\`，
+  exe + FonixData.cdf，cdf 取自 FonixData mod）。修好前声音/字幕正常、嘴不动、日志每句报
+  `LIP generation failed`。备选：Steam 装 Creation Kit 走 LipGenerator，或从 GitHub 下官方
+  FaceFXWrapper 0.41 替换（本机网络当时拉不动 GitHub release 文件）。
 - 桥没启动时 Mantella 会静默没有语音（日志里 warn），先进游戏前确认 `curl 127.0.0.1:8792/health` ready。
 - mod 全装在 MO2 虚拟目录，卸载=取消勾选；游戏目录本体保持干净。
 - 本机没插麦克风/录音设备：Mantella 报 `sounddevice.PortAudioError … MME error 1` 是开不了录音流，
