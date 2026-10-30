@@ -142,15 +142,17 @@ mantella_voice_map:
      （Ctrl+Alt+M 的窗口看不见就是它）。游戏内 ESC → 设置 → 显示 → 取消「全屏」勾选；
      或改 SkyrimPrefs.ini `bFull Screen=0`——注意游戏运行时改 ini 会被回写覆盖，要么游戏里调，
      要么关游戏后改。窗口模式 + 桌面分辨率下，Alt-Tab、页面输入、弹窗全部正常。
-   - **打字进游戏的两条路**（对话轮由游戏驱动，Mantella 的 HTTP 接口本身注不进文本，
-     但可以模拟键盘让游戏自己走菜单）：
-     ① ts-assistant 老滚5随从页「实时」面板下方输入框 →「发送到游戏」：
-        chat-proxy 转发给输入桥（`input_bridge.py` 的 8798 `/send`），由它聚焦天际 →
-        模拟 H 开菜单 → 粘贴 → 回车（ctypes SendInput，无 PowerShell 编译）。
-        注意点发送时别自己先按 H（会多个字母 h）；游戏最小化会报找不到窗口。
-     ② 游戏内按 H + Ctrl+V 粘贴（SkyrimInputMethod 支持）。
-     ts 页面还有「网页输入」健康点 + 卡死红条（`/api/skyrim/status` 的 mantellaHttp 字段，
-     红了=重启 Mantella）。
+   - **打字进游戏（2026-10-30 终版：源码运行 + 文字注入）**：Mantella 现跑魔改源码版
+     （`E:\code\mantella_source`，v0.14 + 4 处补丁，补丁文件 `mantella_v014_魔改补丁.patch`）：
+     ① 无麦克风时 STT 监听静默跳过（不再崩溃/不再堵死服务）；
+     ② HTTP 处理进线程池（服务不再被对话等输入堵死，网页/新连接永远可用）；
+     ③ 新增 `POST /mantella_inject`——ts 页面「实时」面板输入框「发送到游戏」的文字直接注入
+        为玩家发言，游戏内 NPC 原生回应。**无需 H 键、无需粘贴、无需输入法、无需 MCM**。
+     启动：进游戏前先跑 `E:\code\mantella_source\run_mantella_source.bat`（忘了跑 SKSE 会拉起
+     旧 exe，语音正常但页面发字会提示被拒绝）。Python 3.11.9 在 `E:\code\py311`，venv 在源码
+     目录 `.venv`，依赖清华源安装（moonshine/ playsound 两个 git/源码包不需要）。
+     备用：旧 exe 照常能跑（SKSE 忘跑源码版时自动拉起它）；游戏内 H+Ctrl+V 也仍可用
+     （SkyrimInputMethod 已装）。ts 页面「网页输入」健康点照旧。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
 4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。**只在对话结束/重载时
    落盘**（源码 `conversation.py` 只有 end/reload 才调 save），聊的过程中 ts-assistant 页面是空的，
