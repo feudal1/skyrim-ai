@@ -131,7 +131,10 @@ mantella_voice_map:
      mantellaHttp 字段，红了=重启 Mantella）。打字没有外部注入通道（对话轮由游戏驱动），
      0.14 下第三方程序发不了文本，别再尝试。
 3. 看中谁（推荐找个女声 NPC，如旅店老板娘/女猎人），用 **NFF** 的「招募」功能收为随从——之后 AI 陪跑全程。
-4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。
+4. 对话历史在 `Documents\My Games\Mantella\Data\Skyrim\conversations\`。**只在对话结束/重载时
+   落盘**（源码 `conversation.py` 只有 end/reload 才调 save），聊的过程中 ts-assistant 页面是空的，
+   说 goodbye 结束后 ~10 秒内自动出现（结束时会发一次记忆摘要 LLM 请求）。结束关键词默认只有
+   英文，中文（再见/拜拜/告辞/我先走了）已加进 config.ini，重启 Mantella 生效。
 5. **ts-assistant 有配套页面**（菜单 → 工作流 → 老滚5随从）：可以看这些对话记录（按角色、分段渲染）
    和截游戏画面（手动或定时自动截，独占全屏也能截，走 ffmpeg ddagrab）；详见 ts-assistant
    仓库 AGENTS.md 的「老滚5随从」节。
